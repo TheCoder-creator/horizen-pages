@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Horizen Pages — Free Static Hosting</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['Space Grotesk', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --bg: #06060A;
+            --bg-elevated: #0E0E14;
+            --card: #13131B;
+            --card-hover: #1A1A24;
+            --border: #222233;
+            --border-light: #2E2E42;
+            --fg: #EAEAEF;
+            --fg-secondary: #A0A0B8;
+            --muted: #5E5E78;
+            --accent: #00D68F;
+            --accent-hover: #00F5A0;
+            --accent-dim: rgba(0,214,143,0.08);
+            --accent-glow: rgba(0,214,143,0.25);
+            --danger: #FF4D6A;
+            --warning: #FFAA2C;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: var(--bg);
+            color: var(--fg);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Background Canvas */
+        #bg-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Background Orbs */
+        .bg-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(120px);
+            opacity: 0.3;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .bg-orb-1 {
+            width: 500px; height: 500px;
+            background: radial-gradient(circle, var(--accent-glow), transparent 70%);
+            top: -150px; right: -100px;
+            animation: orbFloat1 20s ease-in-out infinite;
+        }
+        .bg-orb-2 {
+            width: 400px; height: 400px;
+            background: radial-gradient(circle, rgba(0,180,220,0.15), transparent 70%);
+            bottom: -100px; left: -100px;
+            animation: orbFloat2 25s ease-in-out infinite;
+        }
+        .bg-orb-3 {
+            width: 300px; height: 300px;
+            background: radial-gradient(circle, rgba(0,214,143,0.1), transparent 70%);
+            top: 50%; left: 40%;
+            animation: orbFloat3 18s ease-in-out infinite;
+        }
+
+        @keyframes orbFloat1 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(-80px, 60px) scale(1.1); }
+            66% { transform: translate(40px, -30px) scale(0.9); }
+        }
+        @keyframes orbFloat2 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(60px, -80px) scale(1.15); }
+        }
+        @keyframes orbFloat3 {
+            0%, 100% { transform: translate(0, 0); }
+            33% { transform: translate(50px, -40px); }
+            66% { transform: translate(-60px, 30px); }
+        }
+
+        /* Noise overlay */
+        .noise-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            background-repeat: repeat;
+            background-size: 256px 256px;
+        }
+
+        /* Content wrapper */
+        .content-wrapper {
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Header */
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            backdrop-filter: blur(20px) saturate(1.5);
+            -webkit-backdrop-filter: blur(20px) saturate(1.5);
+            background: rgba(6,6,10,0.75);
+            border-bottom: 1px solid var(--border);
+        }
+
+        /* Cards */
+        .glass-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+        }
+        .glass-card:hover {
+            border-color: var(--border-light);
+            background: var(--card-hover);
+        }
+
+        /* Tab system */
+        .tab-btn {
+            padding: 10px 20px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--muted);
+            border: 1px solid transparent;
+            border-bottom: none;
+            border-radius: 10px 10px 0 0;
+            background: transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'JetBrains Mono', monospace;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .tab-btn:hover {
+            color: var(--fg-secondary);
+            background: var(--bg-elevated);
+        }
+        .tab-btn.active {
+            color: var(--accent);
+            background: var(--card);
+            border-color: var(--border);
+        }
+        .tab-btn .dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        /* Code editor */
+        .editor-wrapper {
+            position: relative;
+            border-radius: 0 16px 16px 16px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+            border-top-color: var(--border-light);
+        }
+        .editor-topbar {
+            background: var(--bg-elevated);
+            border-bottom: 1px solid var(--border);
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--muted);
+        }
+        .code-textarea {
+            width: 100%;
+            min-height: 380px;
+            padding: 20px;
+            background: var(--card);
+            color: var(--fg);
+            border: none;
+            outline: none;
+            resize: vertical;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            line-height: 1.7;
+            tab-size: 2;
+            white-space: pre;
+            overflow-wrap: normal;
+            overflow-x: auto;
+        }
+        .code-textarea::placeholder {
+            color: var(--muted);
+            opacity: 0.6;
+        }
+        .code-textarea::-webkit-scrollbar {
+            width: 8px; height: 8px;
+        }
+        .code-textarea::-webkit-scrollbar-track {
+            background: var(--card);
+        }
+        .code-textarea::-webkit-scrollbar-thumb {
+            background: var(--border-light);
+            border-radius: 4px;
+        }
+
+        /* Buttons */
+        .btn-primary {
+            background: var(--accent);
+            color: #06060A;
+            font-weight: 600;
+            padding: 14px 32px;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            font-size: 15px;
+            font-family: 'Space Grotesk', sans-serif;
+            transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.2) 50%, transparent 60%);
+            transform: translateX(-100%);
+            transition: transform 0.5s;
+        }
+        .btn-primary:hover::before {
+            transform: translateX(100%);
+        }
+        .btn-primary:hover {
+            background: var(--accent-hover);
+            box-shadow: 0 0 30px var(--accent-glow), 0 4px 20px rgba(0,0,0,0.4);
+            transform: translateY(-1px);
+        }
+        .btn-primary:active {
+            transform: translateY(0) scale(0.98);
+        }
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: var(--bg-elevated);
+            color: var(--fg-secondary);
+            font-weight: 500;
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            font-size: 13px;
+            font-family: 'Space Grotesk', sans-serif;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-secondary:hover {
+            border-color: var(--border-light);
+            color: var(--fg);
+            background: var(--card);
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--muted);
+            border: none;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 8px;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-ghost:hover {
+            color: var(--fg);
+            background: var(--bg-elevated);
+        }
+        .btn-ghost.danger:hover {
+            color: var(--danger);
+            background: rgba(255,77,106,0.1);
+        }
+
+        /* Inputs */
+        .input-field {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 16px;
+            color: var(--fg);
+            font-size: 14px;
+            font-family: 'Space Grotesk', sans-serif;
+            outline: none;
+            transition: all 0.2s;
+            width: 100%;
+        }
+        .input-field:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-dim);
+        }
+        .input-field::placeholder {
+            color: var(--muted);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        .modal-overlay.visible {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .modal-content {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 32px;
+            max-width: 520px;
+            width: 90%;
+            transform: scale(0.9) translateY(20px);
+            transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+        }
+        .modal-overlay.visible .modal-content {
+            transform: scale(1) translateY(0);
+        }
+
+        /* Preview frame */
+        .preview-frame {
+            width: 100%;
+            height: 500px;
+            border: none;
+            border-radius: 12px;
+            background: #fff;
+        }
+
+        /* Toast */
+        .toast-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 200;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .toast {
+            padding: 14px 20px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transform: translateX(120%);
+            transition: transform 0.4s cubic-bezier(0.4,0,0.2,1);
+            min-width: 280px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+        }
+        .toast.show { transform: translateX(0); }
+        .toast.success {
+            background: linear-gradient(135deg, #0D2818, #0A1F14);
+            border: 1px solid rgba(0,214,143,0.3);
+            color: var(--accent);
+        }
+        .toast.error {
+            background: linear-gradient(135deg, #2D0F16, #1F0A10);
+            border: 1px solid rgba(255,77,106,0.3);
+            color: var(--danger);
+        }
+        .toast.info {
+            background: linear-gradient(135deg, #0F1D2D, #0A1420);
+            border: 1px solid rgba(0,160,220,0.3);
+            color: #00A0DC;
+        }
+
+        /* Deploy list item */
+        .deploy-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            border-radius: 12px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            transition: all 0.2s;
+        }
+        .deploy-item:hover {
+            border-color: var(--border-light);
+            background: var(--card);
+        }
+
+        /* Subdomain preview badge */
+        .subdomain-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            background: var(--accent-dim);
+            border: 1px solid rgba(0,214,143,0.2);
+            border-radius: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            color: var(--accent);
+            transition: all 0.2s;
+        }
+        .subdomain-badge:hover {
+            background: rgba(0,214,143,0.12);
+            border-color: rgba(0,214,143,0.35);
+        }
+
+        /* Feature card */
+        .feature-icon {
+            width: 48px; height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--border-light); }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px var(--accent-dim); }
+            50% { box-shadow: 0 0 40px var(--accent-glow); }
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .animate-in {
+            animation: fadeInUp 0.6s cubic-bezier(0.4,0,0.2,1) forwards;
+            opacity: 0;
+        }
+        .delay-1 { animation-delay: 0.1s; }
+        .delay-2 { animation-delay: 0.2s; }
+        .delay-3 { animation-delay: 0.3s; }
+        .delay-4 { animation-delay: 0.4s; }
+
+        .spinner {
+            width: 20px; height: 20px;
+            border: 2px solid rgba(6,6,10,0.3);
+            border-top-color: #06060A;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+
+        /* Setup code block */
+        .code-block {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12.5px;
+            line-height: 1.7;
+            overflow-x: auto;
+            color: var(--fg-secondary);
+            position: relative;
+        }
+        .code-block .comment { color: var(--muted); }
+        .code-block .keyword { color: #C792EA; }
+        .code-block .string { color: var(--accent); }
+        .code-block .func { color: #82AAFF; }
+        .code-block .number { color: #F78C6C; }
+
+        /* Copy button */
+        .copy-btn {
+            position: absolute;
+            top: 12px; right: 12px;
+            padding: 6px 12px;
+            font-size: 11px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: 'Space Grotesk', sans-serif;
+            transition: all 0.2s;
+        }
+        .copy-btn:hover {
+            color: var(--fg);
+            border-color: var(--border-light);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .code-textarea { min-height: 260px; font-size: 12px; }
+            .preview-frame { height: 350px; }
+            .tab-btn { padding: 8px 14px; font-size: 12px; }
+        }
+
+        /* Reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+            .bg-orb { animation: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Background Effects -->
+    <canvas id="bg-canvas"></canvas>
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-orb bg-orb-3"></div>
+    <div class="noise-overlay"></div>
+
+    <!-- Content -->
+    <div class="content-wrapper">
+        <!-- Header -->
+        <header class="site-header">
+            <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+                <a href="#" class="flex items-center gap-3 no-underline" onclick="showView('deploy'); return false;">
+                    <div style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#00A8CC);display:flex;align-items:center;justify-content:center;">
+                        <i class="fas fa-layer-group text-sm" style="color:#06060A;"></i>
+                    </div>
+                    <div>
+                        <span class="text-lg font-bold" style="color:var(--fg);letter-spacing:-0.5px;">Horizen Pages</span>
+                        <span class="text-xs ml-2 px-2 py-0.5 rounded-full font-mono" style="background:var(--accent-dim);color:var(--accent);border:1px solid rgba(0,214,143,0.15);">FREE</span>
+                    </div>
+                </a>
+                <nav class="flex items-center gap-2">
+                    <button onclick="showView('deploy')" class="btn-ghost" title="Deploy" id="nav-deploy">
+                        <i class="fas fa-rocket text-sm"></i>
+                    </button>
+                    <button onclick="showView('my-sites')" class="btn-ghost" title="My Sites" id="nav-sites">
+                        <i class="fas fa-globe text-sm"></i>
+                    </button>
+                    <button onclick="showView('setup')" class="btn-ghost" title="Setup Guide" id="nav-setup">
+                        <i class="fas fa-book text-sm"></i>
+                    </button>
+                </nav>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="max-w-6xl mx-auto px-6 py-10">
+
+            <!-- Deploy View -->
+            <section id="view-deploy">
+                <!-- Hero -->
+                <div class="text-center mb-12 animate-in">
+                    <h1 class="text-4xl md:text-5xl font-bold mb-4" style="letter-spacing:-1.5px;line-height:1.15;">
+                        Ship your site in<br>
+                        <span style="background:linear-gradient(135deg,var(--accent),#00C4E0);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">seconds, for free</span>
+                    </h1>
+                    <p class="text-lg" style="color:var(--fg-secondary);max-width:520px;margin:0 auto;">
+                        Upload your HTML, CSS, and JavaScript. Get an instant subdomain on horizensearch.com. No account needed.
+                    </p>
+                </div>
+
+                <!-- Features Row -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10 animate-in delay-1">
+                    <div class="glass-card p-5 flex items-start gap-4">
+                        <div class="feature-icon" style="background:var(--accent-dim);color:var(--accent);">
+                            <i class="fas fa-bolt"></i>
+                        </div>
+                        <div>
+                            <div class="font-semibold text-sm mb-1">Instant Deploy</div>
+                            <div class="text-xs" style="color:var(--muted);line-height:1.6;">Click deploy and your site is live on a unique subdomain immediately.</div>
+                        </div>
+                    </div>
+                    <div class="glass-card p-5 flex items-start gap-4">
+                        <div class="feature-icon" style="background:rgba(0,160,220,0.08);color:#00A0DC;">
+                            <i class="fas fa-shield-halved"></i>
+                        </div>
+                        <div>
+                            <div class="font-semibold text-sm mb-1">Global CDN</div>
+                            <div class="text-xs" style="color:var(--muted);line-height:1.6;">Powered by Cloudflare's edge network across 300+ cities worldwide.</div>
+                        </div>
+                    </div>
+                    <div class="glass-card p-5 flex items-start gap-4">
+                        <div class="feature-icon" style="background:rgba(255,170,44,0.08);color:var(--warning);">
+                            <i class="fas fa-infinity"></i>
+                        </div>
+                        <div>
+                            <div class="font-semibold text-sm mb-1">Zero Limits</div>
+                            <div class="text-xs" style="color:var(--muted);line-height:1.6;">No accounts, no signups, no bandwidth caps. Just deploy.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Editor Section -->
+                <div class="animate-in delay-2">
+                    <!-- Project Name -->
+                    <div class="mb-4">
+                        <label class="block text-xs font-medium mb-2" style="color:var(--fg-secondary);">
+                            PROJECT NAME
+                        </label>
+                        <div class="flex items-center gap-3">
+                            <input
+                                type="text"
+                                id="project-name"
+                                class="input-field"
+                                placeholder="my-awesome-site"
+                                maxlength="30"
+                                style="max-width:360px;font-family:'JetBrains Mono',monospace;font-size:13px;"
+                                oninput="updateSubdomainPreview()"
+                            >
+                            <div class="subdomain-badge" id="subdomain-preview">
+                                <i class="fas fa-link text-xs"></i>
+                                <span>my-awesome-site0000.horizensearch.com</span>
+                            </div>
+                        </div>
+                        <div class="text-xs mt-1.5" style="color:var(--muted);">Lowercase letters, numbers, and hyphens only. 4 random digits appended automatically.</div>
+                    </div>
+
+                    <!-- File Tabs -->
+                    <div class="flex items-end gap-1 mb-0" id="editor-tabs">
+                        <button class="tab-btn active" data-tab="html" onclick="switchTab('html')">
+                            <span class="dot" style="background:#E44D26;"></span>index.html
+                        </button>
+                        <button class="tab-btn" data-tab="css" onclick="switchTab('css')">
+                            <span class="dot" style="background:#264DE4;"></span>style.css
+                        </button>
+                        <button class="tab-btn" data-tab="js" onclick="switchTab('js')">
+                            <span class="dot" style="background:#F7DF1E;"></span>script.js
+                        </button>
+                    </div>
+
+                    <!-- Editor -->
+                    <div class="editor-wrapper">
+                        <div class="editor-topbar">
+                            <span id="editor-filename">index.html</span>
+                            <div class="flex items-center gap-3">
+                                <span id="char-count" style="color:var(--muted);">0 chars</span>
+                                <button class="btn-ghost" onclick="clearCurrentTab()" title="Clear" style="padding:4px 8px;">
+                                    <i class="fas fa-eraser text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <textarea
+                            class="code-textarea"
+                            id="code-editor"
+                            placeholder="Paste or type your HTML here..."
+                            spellcheck="false"
+                            oninput="onEditorInput()"
+                        ></textarea>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="flex flex-wrap items-center gap-3 mt-6">
+                        <button class="btn-primary" id="deploy-btn" onclick="deploy()">
+                            <i class="fas fa-rocket"></i>
+                            Deploy to Horizen
+                        </button>
+                        <button class="btn-secondary" onclick="previewSite()">
+                            <i class="fas fa-eye"></i>
+                            Preview
+                        </button>
+                        <button class="btn-secondary" onclick="loadTemplate()">
+                            <i class="fas fa-wand-magic-sparkles"></i>
+                            Load Template
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- My Sites View -->
+            <section id="view-my-sites" style="display:none;">
+                <div class="flex items-center justify-between mb-8">
+                    <div>
+                        <h2 class="text-2xl font-bold" style="letter-spacing:-0.5px;">My Sites</h2>
+                        <p class="text-sm mt-1" style="color:var(--muted);">Sites stored locally in your browser</p>
+                    </div>
+                    <button class="btn-secondary" onclick="clearAllSites()" id="clear-all-btn" style="display:none;">
+                        <i class="fas fa-trash-can"></i>
+                        Clear All
+                    </button>
+                </div>
+                <div id="sites-list"></div>
+                <div id="sites-empty" style="display:none;" class="text-center py-20">
+                    <div style="width:64px;height:64px;border-radius:16px;background:var(--bg-elevated);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+                        <i class="fas fa-folder-open text-xl" style="color:var(--muted);"></i>
+                    </div>
+                    <p class="font-semibold mb-1" style="color:var(--fg-secondary);">No sites yet</p>
+                    <p class="text-sm mb-6" style="color:var(--muted);">Deploy your first site to see it here</p>
+                    <button class="btn-primary" onclick="showView('deploy')">
+                        <i class="fas fa-plus"></i>
+                        Deploy a Site
+                    </button>
+                </div>
+            </section>
+
+            <!-- Setup Guide View -->
+            <section id="view-setup" style="display:none;">
+                <div class="mb-8">
+                    <h2 class="text-2xl font-bold" style="letter-spacing:-0.5px;">Setup Guide</h2>
+                    <p class="text-sm mt-1" style="color:var(--muted);">Get pages.horizensearch.com running on Cloudflare</p>
+                </div>
+
+                <!-- Step 1 -->
+                <div class="glass-card p-6 mb-6">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div style="width:32px;height:32px;border-radius:8px;background:var(--accent);color:#06060A;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;">1</div>
+                        <h3 class="font-semibold text-lg">Create a Cloudflare Pages Project</h3>
+                    </div>
+                    <p class="text-sm mb-4" style="color:var(--fg-secondary);line-height:1.7;">
+                        Go to <strong>Cloudflare Dashboard → Pages → Create a project</strong>. Choose "Direct Upload" and upload this single HTML file as <code style="background:var(--bg-elevated);padding:2px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:12px;">index.html</code>.
+                    </p>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="glass-card p-6 mb-6">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div style="width:32px;height:32px;border-radius:8px;background:var(--accent);color:#06060A;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;">2</div>
+                        <h3 class="font-semibold text-lg">Create a KV Namespace</h3>
+                    </div>
+                    <p class="text-sm mb-4" style="color:var(--fg-secondary);line-height:1.7;">
+                        Go to <strong>Workers & Pages → KV → Create a namespace</strong>. Name it <code style="background:var(--bg-elevated);padding:2px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:12px;">HORIZEN_PAGES</code>.
+                    </p>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="glass-card p-6 mb-6">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div style="width:32px;height:32px;border-radius:8px;background:var(--accent);color:#06060A;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;">3</div>
+                        <h3 class="font-semibold text-lg">Create a Worker with this Code</h3>
+                    </div>
+                    <p class="text-sm mb-4" style="color:var(--fg-secondary);line-height:1.7;">
+                        Go to <strong>Workers & Pages → Create → "Hello World"</strong>. Replace the code with the Worker script below. Bind your KV namespace as <code style="background:var(--bg-elevated);padding:2px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:12px;">HORIZEN_PAGES</code>.
+                    </p>
+
+                    <div class="code-block" id="worker-code">
+                        <button class="copy-btn" onclick="copyWorkerCode()"><i class="fas fa-copy mr-1"></i>Copy</button>
+<pre><span class="comment">// Worker: horizen-pages-router</span>
+<span class="comment">// KV binding name: HORIZEN_PAGES</span>
+
+<span class="keyword">export default</span> {
+  <span class="keyword">async</span> <span class="func">fetch</span>(request, env) {
+    <span class="keyword">const</span> url = <span class="keyword">new</span> <span class="func">URL</span>(request.url);
+    <span class="keyword">const</span> host = url.hostname;
+
+    <span class="comment">// Main site: pages.horizensearch.com</span>
+    <span class="keyword">if</span> (host === <span class="string">'pages.horizensearch.com'</span>) {
+      <span class="keyword">return</span> <span class="func">fetch</span>(<span class="string">'https://your-project.pages.dev'</span> + url.pathname);
+    }
+
+    <span class="comment">// API: kv.horizensearch.com</span>
+    <span class="keyword">if</span> (host === <span class="string">'kv.horizensearch.com'</span>) {
+      <span class="keyword">if</span> (request.method === <span class="string">'PUT'</span> && url.pathname === <span class="string">'/site'</span>) {
+        <span class="keyword">const</span> data = <span class="keyword">await</span> request.<span class="func">json</span>();
+        <span class="keyword">const</span> { name, html, css, js } = data;
+        <span class="keyword">if</span> (!name || !html) {
+          <span class="keyword">return</span> <span class="keyword">new</span> <span class="func">Response</span>(<span class="string">'Missing name or html'</span>, { status: <span class="number">400</span> });
+        }
+        <span class="keyword">const</span> key = <span class="string">`site:`</span> + name;
+        <span class="keyword">await</span> env.HORIZEN_PAGES.<span class="func">put</span>(key, <span class="func">JSON.stringify</span>({ html, css, js }));
+        <span class="keyword">return</span> <span class="func">Response.json</span>({ success: <span class="keyword">true</span>, name });
+      }
+
+      <span class="keyword">if</span> (request.method === <span class="string">'GET'</span>) {
+        <span class="keyword">const</span> key = <span class="string">`site:`</span> + url.pathname.slice(<span class="number">1</span>);
+        <span class="keyword">const</span> data = <span class="keyword">await</span> env.HORIZEN_PAGES.<span class="func">get</span>(key);
+        <span class="keyword">if</span> (!data) <span class="keyword">return</span> <span class="keyword">new</span> <span class="func">Response</span>(<span class="string">'Not found'</span>, { status: <span class="number">404</span> });
+        <span class="keyword">const</span> site = <span class="func">JSON.parse</span>(data);
+
+        <span class="keyword">const</span> fullHtml = site.html.<span class="func">replace</span>(
+          <span class="string">'&lt;/head&gt;'</span>,
+          (site.css ? <span class="string">`&lt;style&gt;${site.css}&lt;/style&gt;`</span> : <span class="string">''</span>) + <span class="string">'&lt;/head&gt;'</span>
+        ).<span class="func">replace</span>(
+          <span class="string">'&lt;/body&gt;'</span>,
+          (site.js ? <span class="string">`&lt;script&gt;${site.js}&lt;/script&gt;`</span> : <span class="string">''</span>) + <span class="string">'&lt;/body&gt;'</span>
+        );
+
+        <span class="keyword">return new</span> <span class="func">Response</span>(fullHtml, {
+          headers: {
+            <span class="string">'Content-Type'</span>: <span class="string">'text/html;charset=UTF-8'</span>,
+            <span class="string">'Cache-Control'</span>: <span class="string">'public, max-age=300'</span>,
+          }
+        });
+      }
+    }
+
+    <span class="comment">// User subdomains: {name}{digits}.horizensearch.com</span>
+    <span class="keyword">const</span> match = host.<span class="func">match</span>(<span class="string">/^(.+)\.horizensearch\.com$/</span>);
+    <span class="keyword">if</span> (match) {
+      <span class="keyword">const</span> name = match[<span class="number">1</span>];
+      <span class="keyword">const</span> data = <span class="keyword">await</span> env.HORIZEN_PAGES.<span class="func">get</span>(<span class="string">`site:`</span> + name);
+      <span class="keyword">if</span> (!data) <span class="keyword">return</span> <span class="keyword">new</span> <span class="func">Response</span>(<span class="string">'Site not found'</span>, { status: <span class="number">404</span> });
+      <span class="keyword">const</span> site = <span class="func">JSON.parse</span>(data);
+
+      <span class="keyword">const</span> fullHtml = site.html.<span class="func">replace</span>(
+        <span class="string">'&lt;/head&gt;'</span>,
+        (site.css ? <span class="string">`&lt;style&gt;${site.css}&lt;/style&gt;`</span> : <span class="string">''</span>) + <span class="string">'&lt;/head&gt;'</span>
+      ).<span class="func">replace</span>(
+        <span class="string">'&lt;/body&gt;'</span>,
+        (site.js ? <span class="string">`&lt;script&gt;${site.js}&lt;/script&gt;`</span> : <span class="string">''</span>) + <span class="string">'&lt;/body&gt;'</span>
+      );
+
+      <span class="keyword">return new</span> <span class="func">Response</span>(fullHtml, {
+        headers: {
+          <span class="string">'Content-Type'</span>: <span class="string">'text/html;charset=UTF-8'</span>,
+          <span class="string">'Cache-Control'</span>: <span class="string">'public, max-age=300'</span>,
+        }
+      });
+    }
+
+    <span class="keyword">return new</span> <span class="func">Response</span>(<span class="string">'Not found'</span>, { status: <span class="number">404</span> });
+  }
+};</pre>
+                    </div>
+                </div>
+
+                <!-- Step 4 -->
+                <div class="glass-card p-6 mb-6">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div style="width:32px;height:32px;border-radius:8px;background:var(--accent);color:#06060A;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;">4</div>
+                        <h3 class="font-semibold text-lg">Add Custom Domains in DNS</h3>
+                    </div>
+                    <p class="text-sm mb-4" style="color:var(--fg-secondary);line-height:1.7;">
+                        In your <strong>horizensearch.com DNS settings</strong>, add these records pointing to your Worker:
+                    </p>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm" style="border-collapse:separate;border-spacing:0;">
+                            <thead>
+                                <tr style="background:var(--bg-elevated);">
+                                    <th class="text-left p-3 rounded-tl-lg font-medium" style="color:var(--muted);font-size:12px;">TYPE</th>
+                                    <th class="text-left p-3 font-medium" style="color:var(--muted);font-size:12px;">NAME</th>
+                                    <th class="text-left p-3 rounded-tr-lg font-medium" style="color:var(--muted);font-size:12px;">VALUE</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr style="border-bottom:1px solid var(--border);">
+                                    <td class="p-3 font-mono text-xs" style="color:var(--accent);">CNAME</td>
+                                    <td class="p-3 font-mono text-xs">pages</td>
+                                    <td class="p-3 font-mono text-xs" style="color:var(--fg-secondary);">your-project.pages.dev</td>
+                                </tr>
+                                <tr style="border-bottom:1px solid var(--border);">
+                                    <td class="p-3 font-mono text-xs" style="color:var(--accent);">A</td>
+                                    <td class="p-3 font-mono text-xs">kv</td>
+                                    <td class="p-3 font-mono text-xs" style="color:var(--fg-secondary);">192.0.2.1 (placeholder)</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3 font-mono text-xs rounded-bl-lg" style="color:var(--accent);">AAAA</td>
+                                    <td class="p-3 font-mono text-xs">kv</td>
+                                    <td class="p-3 font-mono text-xs rounded-br-lg" style="color:var(--fg-secondary);">100:: (placeholder)</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-xs mt-3" style="color:var(--warning);line-height:1.6;">
+                        <i class="fas fa-triangle-exclamation mr-1"></i>
+                        For <code style="font-family:'JetBrains Mono',monospace;">kv.horizensearch.com</code>, you need a "proxied" (orange cloud) DNS record. Use a placeholder IP — Cloudflare routes proxied records to the Worker via its "Routes" setting. Go to <strong>Workers → Your Worker → Triggers → Add Custom Domain → kv.horizensearch.com</strong>. Then add a wildcard route <code style="font-family:'JetBrains Mono',monospace;">*.horizensearch.com</code> to the same Worker.
+                    </p>
+                </div>
+
+                <!-- Step 5 -->
+                <div class="glass-card p-6 mb-6">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div style="width:32px;height:32px;border-radius:8px;background:var(--accent);color:#06060A;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;">5</div>
+                        <h3 class="font-semibold text-lg">Configure Worker Routes</h3>
+                    </div>
+                    <p class="text-sm" style="color:var(--fg-secondary);line-height:1.7;">
+                        In your Worker's <strong>Triggers</strong> tab, add these routes:
+                    </p>
+                    <div class="flex flex-col gap-2 mt-3">
+                        <div class="flex items-center gap-3 p-3 rounded-lg" style="background:var(--bg-elevated);">
+                            <i class="fas fa-route text-xs" style="color:var(--accent);"></i>
+                            <code class="font-mono text-xs" style="color:var(--fg-secondary);">kv.horizensearch.com/*</code>
+                        </div>
+                        <div class="flex items-center gap-3 p-3 rounded-lg" style="background:var(--bg-elevated);">
+                            <i class="fas fa-route text-xs" style="color:var(--accent);"></i>
+                            <code class="font-mono text-xs" style="color:var(--fg-secondary);">*.horizensearch.com/*</code>
+                        </div>
+                    </div>
+                    <p class="text-xs mt-3" style="color:var(--muted);line-height:1.6;">
+                        The wildcard route catches all user subdomains like <code style="font-family:'JetBrains Mono',monospace;">my-site1234.horizensearch.com</code> and serves their stored HTML from KV.
+                    </p>
+                </div>
+
+                <!-- Architecture Diagram -->
+                <div class="glass-card p-6">
+                    <h3 class="font-semibold mb-4">How It Works</h3>
+                    <div class="flex flex-col md:flex-row items-center gap-4 text-sm" style="color:var(--fg-secondary);">
+                        <div class="flex-1 text-center p-4 rounded-xl" style="background:var(--bg-elevated);">
+                            <i class="fas fa-code text-lg mb-2" style="color:var(--accent);display:block;"></i>
+                            <div class="font-medium" style="color:var(--fg);">User uploads code</div>
+                            <div class="text-xs mt-1" style="color:var(--muted);">HTML + CSS + JS</div>
+                        </div>
+                        <i class="fas fa-arrow-right hidden md:block" style="color:var(--border-light);"></i>
+                        <i class="fas fa-arrow-down md:hidden" style="color:var(--border-light);"></i>
+                        <div class="flex-1 text-center p-4 rounded-xl" style="background:var(--bg-elevated);">
+                            <i class="fas fa-database text-lg mb-2" style="color:#00A0DC;display:block;"></i>
+                            <div class="font-medium" style="color:var(--fg);">Stored in KV</div>
+                            <div class="text-xs mt-1" style="color:var(--muted);">site:{name} → JSON</div>
+                        </div>
+                        <i class="fas fa-arrow-right hidden md:block" style="color:var(--border-light);"></i>
+                        <i class="fas fa-arrow-down md:hidden" style="color:var(--border-light);"></i>
+                        <div class="flex-1 text-center p-4 rounded-xl" style="background:var(--bg-elevated);">
+                            <i class="fas fa-server text-lg mb-2" style="color:var(--warning);display:block;"></i>
+                            <div class="font-medium" style="color:var(--fg);">Worker serves it</div>
+                            <div class="text-xs mt-1" style="color:var(--muted);">Injects CSS/JS into HTML</div>
+                        </div>
+                        <i class="fas fa-arrow-right hidden md:block" style="color:var(--border-light);"></i>
+                        <i class="fas fa-arrow-down md:hidden" style="color:var(--border-light);"></i>
+                        <div class="flex-1 text-center p-4 rounded-xl" style="background:var(--accent-dim);border:1px solid rgba(0,214,143,0.15);">
+                            <i class="fas fa-globe text-lg mb-2" style="color:var(--accent);display:block;"></i>
+                            <div class="font-medium" style="color:var(--accent);">Live at subdomain</div>
+                            <div class="text-xs mt-1" style="color:var(--muted);">{name}{digits}.horizensearch.com</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="border-t mt-20" style="border-color:var(--border);">
+            <div class="max-w-6xl mx-auto px-6 py-8 flex flex-col md:flex-row items-center justify-between gap-4">
+                <div class="text-sm" style="color:var(--muted);">
+                    Horizen Pages — Free static hosting on Cloudflare
+                </div>
+                <div class="flex items-center gap-4">
+                    <a href="#" onclick="showView('setup'); return false;" class="text-sm" style="color:var(--fg-secondary);text-decoration:none;transition:color 0.2s;" onmouseover="this.style.color='var(--fg)'" onmouseout="this.style.color='var(--fg-secondary)'">Setup Guide</a>
+                    <span style="color:var(--border);">|</span>
+                    <span class="text-sm" style="color:var(--muted);">No tracking. No cookies. No account.</span>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Preview Modal -->
+    <div class="modal-overlay" id="preview-modal">
+        <div class="modal-content" style="max-width:900px;padding:0;overflow:hidden;">
+            <div class="flex items-center justify-between p-4" style="border-bottom:1px solid var(--border);">
+                <div class="flex items-center gap-2">
+                    <div style="width:12px;height:12px;border-radius:50%;background:#FF5F57;"></div>
+                    <div style="width:12px;height:12px;border-radius:50%;background:#FEBC2E;"></div>
+                    <div style="width:12px;height:12px;border-radius:50%;background:#28C840;"></div>
+                    <span class="ml-3 text-sm font-medium" style="color:var(--fg-secondary);">Preview</span>
+                </div>
+                <button class="btn-ghost" onclick="closePreview()">
+                    <i class="fas fa-xmark"></i>
+                </button>
+            </div>
+            <iframe class="preview-frame" id="preview-iframe" sandbox="allow-scripts allow-same-origin"></iframe>
+        </div>
+    </div>
+
+    <!-- Deploy Success Modal -->
+    <div class="modal-overlay" id="deploy-modal">
+        <div class="modal-content text-center">
+            <div style="width:64px;height:64px;border-radius:50%;background:var(--accent-dim);border:2px solid rgba(0,214,143,0.3);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;animation:pulse-glow 2s ease-in-out infinite;">
+                <i class="fas fa-check text-2xl" style="color:var(--accent);"></i>
+            </div>
+            <h3 class="text-xl font-bold mb-2">Deployed Successfully</h3>
+            <p class="text-sm mb-6" style="color:var(--muted);">Your site is now live at:</p>
+            <a id="deploy-url" href="#" target="_blank" class="subdomain-badge" style="font-size:14px;padding:10px 20px;text-decoration:none;">
+                <i class="fas fa-external-link-alt text-xs"></i>
+                <span id="deploy-url-text"></span>
+            </a>
+            <div class="flex items-center justify-center gap-3 mt-8">
+                <button class="btn-secondary" onclick="copyDeployUrl()">
+                    <i class="fas fa-copy"></i>
+                    Copy URL
+                </button>
+                <button class="btn-primary" onclick="closeDeployModal()" style="padding:10px 24px;">
+                    Done
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script>
+    /* ============================================
+       State
+    ============================================ */
+    const state = {
+        currentTab: 'html',
+        files: {
+            html: '',
+            css: '',
+            js: ''
+        },
+        sites: JSON.parse(localStorage.getItem('horizen_sites') || '[]'),
+        isDeploying: false,
+        currentDeployUrl: ''
+    };
+
+    const API_BASE = 'https://kv.horizensearch.com';
+    const SITE_BASE = 'https://';
+
+    /* ============================================
+       Background Particles
+    ============================================ */
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let mouseX = 0, mouseY = 0;
+
+    function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+
+    function initParticles() {
+        particles = [];
+        const count = Math.min(60, Math.floor(window.innerWidth * window.innerHeight / 25000));
+        for (let i = 0; i < count; i++) {
+            particles.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                vx: (Math.random() - 0.5) * 0.3,
+                vy: (Math.random() - 0.5) * 0.3,
+                size: Math.random() * 2 + 0.5,
+                opacity: Math.random() * 0.4 + 0.1
+            });
+        }
+    }
+
+    function drawParticles() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < particles.length; i++) {
+            const p = particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+
+            // Wrap around
+            if (p.x < 0) p.x = canvas.width;
+            if (p.x > canvas.width) p.x = 0;
+            if (p.y < 0) p.y = canvas.height;
+            if (p.y > canvas.height) p.y = 0;
+
+            // Draw particle
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(0, 214, 143, ${p.opacity})`;
+            ctx.fill();
+
+            // Draw connections
+            for (let j = i + 1; j < particles.length; j++) {
+                const p2 = particles[j];
+                const dx = p.x - p2.x;
+                const dy = p.y - p2.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < 150) {
+                    ctx.beginPath();
+                    ctx.moveTo(p.x, p.y);
+                    ctx.lineTo(p2.x, p2.y);
+                    ctx.strokeStyle = `rgba(0, 214, 143, ${0.06 * (1 - dist / 150)})`;
+                    ctx.lineWidth = 0.5;
+                    ctx.stroke();
+                }
+            }
+
+            // Mouse interaction
+            const mdx = p.x - mouseX;
+            const mdy = p.y - mouseY;
+            const mDist = Math.sqrt(mdx * mdx + mdy * mdy);
+            if (mDist < 200) {
+                ctx.beginPath();
+                ctx.moveTo(p.x, p.y);
+                ctx.lineTo(mouseX, mouseY);
+                ctx.strokeStyle = `rgba(0, 214, 143, ${0.1 * (1 - mDist / 200)})`;
+                ctx.lineWidth = 0.5;
+                ctx.stroke();
+            }
+        }
+
+        requestAnimationFrame(drawParticles);
+    }
+
+    // Check for reduced motion
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    window.addEventListener('resize', () => {
+        resizeCanvas();
+        initParticles();
+    });
+    window.addEventListener('mousemove', (e) => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+    });
+
+    resizeCanvas();
+    initParticles();
+    if (!prefersReducedMotion) {
+        drawParticles();
+    }
+
+    /* ============================================
+       View Management
+    ============================================ */
+    function showView(view) {
+        document.querySelectorAll('[id^="view-"]').forEach(el => el.style.display = 'none');
+        document.getElementById(`view-${view}`).style.display = 'block';
+
+        // Update nav active state
+        document.querySelectorAll('#nav-deploy, #nav-sites, #nav-setup').forEach(btn => {
+            btn.style.color = 'var(--muted)';
+            btn.style.background = 'transparent';
+        });
+        const activeBtn = document.getElementById(`nav-${view === 'my-sites' ? 'sites' : view}`);
+        if (activeBtn) {
+            activeBtn.style.color = 'var(--accent)';
+            activeBtn.style.background = 'var(--accent-dim)';
+        }
+
+        if (view === 'my-sites') renderSitesList();
+    }
+
+    /* ============================================
+       Tab System
+    ============================================ */
+    const tabMeta = {
+        html: { filename: 'index.html', placeholder: 'Paste or type your HTML here...', color: '#E44D26' },
+        css: { filename: 'style.css', placeholder: '/* Write your CSS here */\n\nbody {\n  margin: 0;\n  font-family: sans-serif;\n}', color: '#264DE4' },
+        js: { filename: 'script.js', placeholder: '// Write your JavaScript here\n\nconsole.log("Hello from Horizen Pages!");', color: '#F7DF1E' }
+    };
+
+    function switchTab(tab) {
+        // Save current
+        state.files[state.currentTab] = document.getElementById('code-editor').value;
+
+        // Switch
+        state.currentTab = tab;
+        const editor = document.getElementById('code-editor');
+        const meta = tabMeta[tab];
+
+        // Update tabs
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.tab === tab);
+        });
+
+        // Update editor
+        editor.value = state.files[tab] || '';
+        editor.placeholder = meta.placeholder;
+        document.getElementById('editor-filename').textContent = meta.filename;
+        updateCharCount();
+    }
+
+    function onEditorInput() {
+        state.files[state.currentTab] = document.getElementById('code-editor').value;
+        updateCharCount();
+    }
+
+    function updateCharCount() {
+        const len = document.getElementById('code-editor').value.length;
+        document.getElementById('char-count').textContent = `${len.toLocaleString()} chars`;
+    }
+
+    function clearCurrentTab() {
+        document.getElementById('code-editor').value = '';
+        state.files[state.currentTab] = '';
+        updateCharCount();
+    }
+
+    /* ============================================
+       Subdomain Preview
+    ============================================ */
+    function generateDigits() {
+        return String(Math.floor(1000 + Math.random() * 9000));
+    }
+
+    let previewDigits = generateDigits();
+
+    function updateSubdomainPreview() {
+        let name = document.getElementById('project-name').value
+            .toLowerCase()
+            .replace(/[^a-z0-9-]/g, '')
+            .replace(/-+/g, '-')
+            .replace(/^-|-$/g, '');
+
+        if (!name) name = 'my-site';
+
+        const badge = document.getElementById('subdomain-preview');
+        badge.querySelector('span').textContent = `${name}${previewDigits}.horizensearch.com`;
+    }
+
+    // Regenerate digits periodically for visual effect
+    setInterval(() => {
+        const oldDigits = previewDigits;
+        previewDigits = generateDigits();
+        // Only update if name input is focused, to show "it's random"
+        if (document.activeElement === document.getElementById('project-name')) {
+            updateSubdomainPreview();
+        }
+    }, 3000);
+
+    /* ============================================
+       Template
+    ============================================ */
+    function loadTemplate() {
+        state.files.html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Horizen Page</title>
+</head>
+<body>
+    <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0f172a,#1e293b);margin:0;">
+        <div style="text-align:center;padding:40px;">
+            <h1 style="font-family:system-ui,sans-serif;font-size:3rem;font-weight:800;color:#f1f5f9;margin:0 0 16px;">Hello, World</h1>
+            <p style="font-family:system-ui,sans-serif;font-size:1.2rem;color:#94a3b8;margin:0 0 32px;">Deployed on Horizen Pages for free</p>
+            <a href="#" style="display:inline-block;padding:14px 32px;background:#10b981;color:#fff;text-decoration:none;border-radius:12px;font-family:system-ui,sans-serif;font-weight:600;font-size:1rem;transition:transform 0.2s,box-shadow 0.2s;" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 8px 30px rgba(16,185,129,0.3)'" onmouseout="this.style.transform='none';this.style.boxShadow='none'">Get Started</a>
+        </div>
+    </div>
+</body>
+</html>`;
+        state.files.css = `/* Add your styles here - they'll be injected into the page */
+`;
+        state.files.js = `// Add your JavaScript here - it'll be injected into the page
+console.log("Welcome to Horizen Pages!");
+`;
+        document.getElementById('code-editor').value = state.files[state.currentTab];
+        updateCharCount();
+        showToast('Template loaded', 'success');
+    }
+
+    /* ============================================
+       Build Full HTML
+    ============================================ */
+    function buildFullHtml() {
+        let html = state.files.html || '';
+        const css = state.files.css || '';
+        const js = state.files.js || '';
+
+        if (css.trim()) {
+            const styleTag = `<style>${css}</style>`;
+            if (html.includes('</head>')) {
+                html = html.replace('</head>', styleTag + '</head>');
+            } else {
+                html = styleTag + html;
+            }
+        }
+
+        if (js.trim()) {
+            const scriptTag = `<script>${js}<\/script>`;
+            if (html.includes('</body>')) {
+                html = html.replace('</body>', scriptTag + '</body>');
+            } else {
+                html = html + scriptTag;
+            }
+        }
+
+        return html;
+    }
+
+    /* ============================================
+       Preview
+    ============================================ */
+    function previewSite() {
+        const html = state.files.html;
+        if (!html.trim()) {
+            showToast('Write some HTML first', 'error');
+            return;
+        }
+
+        const fullHtml = buildFullHtml();
+        const iframe = document.getElementById('preview-iframe');
+        const blob = new Blob([fullHtml], { type: 'text/html' });
+        iframe.src = URL.createObjectURL(blob);
+
+        document.getElementById('preview-modal').classList.add('visible');
+    }
+
+    function closePreview() {
+        document.getElementById('preview-modal').classList.remove('visible');
+        document.getElementById('preview-iframe').src = 'about:blank';
+    }
+
+    /* ============================================
+       Deploy
+    ============================================ */
+    async function deploy() {
+        if (state.isDeploying) return;
+
+        const html = state.files.html;
+        if (!html.trim()) {
+            showToast('Write some HTML before deploying', 'error');
+            return;
+        }
+
+        let name = document.getElementById('project-name').value
+            .toLowerCase()
+            .replace(/[^a-z0-9-]/g, '')
+            .replace(/-+/g, '-')
+            .replace(/^-|-$/g, '');
+
+        if (!name) name = 'site';
+
+        // Generate final digits
+        const digits = generateDigits();
+        const fullName = `${name}${digits}`;
+
+        state.isDeploying = true;
+        const btn = document.getElementById('deploy-btn');
+        btn.disabled = true;
+        btn.innerHTML = '<div class="spinner"></div> Deploying...';
+
+        try {
+            const response = await fetch(`${API_BASE}/site`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: fullName,
+                    html: state.files.html,
+                    css: state.files.css,
+                    js: state.files.js
+                })
+            });
+
+            if (!response.ok) {
+                throw new Error(`Deploy failed with status ${response.status}`);
+            }
+
+            const data = await response.json();
+            const siteUrl = `${fullName}.horizensearch.com`;
+            state.currentDeployUrl = siteUrl;
+
+            // Save to local storage
+            const site = {
+                name: fullName,
+                url: siteUrl,
+                timestamp: Date.now(),
+                hasCss: !!(state.files.css || '').trim(),
+                hasJs: !!(state.files.js || '').trim()
+            };
+            state.sites.unshift(site);
+            localStorage.setItem('horizen_sites', JSON.stringify(state.sites));
+
+            // Show success modal
+            document.getElementById('deploy-url-text').textContent = siteUrl;
+            document.getElementById('deploy-url').href = `https://${siteUrl}`;
+            document.getElementById('deploy-modal').classList.add('visible');
+
+            showToast('Deployed successfully!', 'success');
+
+        } catch (err) {
+            console.error('Deploy error:', err);
+
+            // Save locally as fallback
+            const siteUrl = `${fullName}.horizensearch.com`;
+            state.currentDeployUrl = siteUrl;
+
+            const site = {
+                name: fullName,
+                url: siteUrl,
+                timestamp: Date.now(),
+                hasCss: !!(state.files.css || '').trim(),
+                hasJs: !!(state.files.js || '').trim(),
+                localOnly: true,
+                html: state.files.html,
+                css: state.files.css,
+                js: state.files.js
+            };
+            state.sites.unshift(site);
+            localStorage.setItem('horizen_sites', JSON.stringify(state.sites));
+
+            document.getElementById('deploy-url-text').textContent = siteUrl;
+            document.getElementById('deploy-url').href = `https://${siteUrl}`;
+            document.getElementById('deploy-modal').classList.add('visible');
+
+            showToast('Saved locally — set up the Worker to deploy remotely', 'info');
+        } finally {
+            state.isDeploying = false;
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-rocket"></i> Deploy to Horizen';
+        }
+    }
+
+    function closeDeployModal() {
+        document.getElementById('deploy-modal').classList.remove('visible');
+    }
+
+    function copyDeployUrl() {
+        navigator.clipboard.writeText(`https://${state.currentDeployUrl}`).then(() => {
+            showToast('URL copied to clipboard', 'success');
+        });
+    }
+
+    /* ============================================
+       My Sites
+    ============================================ */
+    function renderSitesList() {
+        const list = document.getElementById('sites-list');
+        const empty = document.getElementById('sites-empty');
+        const clearBtn = document.getElementById('clear-all-btn');
+
+        if (state.sites.length === 0) {
+            list.innerHTML = '';
+            empty.style.display = 'block';
+            clearBtn.style.display = 'none';
+            return;
+        }
+
+        empty.style.display = 'none';
+        clearBtn.style.display = 'flex';
+
+        list.innerHTML = state.sites.map((site, i) => {
+            const date = new Date(site.timestamp);
+            const timeStr = date.toLocaleDateString('en-US', {
+                month: 'short', day: 'numeric', year: 'numeric',
+                hour: '2-digit', minute: '2-digit'
+            });
+            const badge = site.localOnly
+                ? `<span class="text-xs px-2 py-0.5 rounded-full" style="background:rgba(255,170,44,0.1);color:var(--warning);border:1px solid rgba(255,170,44,0.2);">Local Only</span>`
+                : `<span class="text-xs px-2 py-0.5 rounded-full" style="background:var(--accent-dim);color:var(--accent);border:1px solid rgba(0,214,143,0.15);">Live</span>`;
+
+            const files = ['HTML', site.hasCss ? 'CSS' : '', site.hasJs ? 'JS' : ''].filter(Boolean).join(' · ');
+
+            return `
+                <div class="deploy-item mb-3" style="animation:fadeInUp 0.4s ${i * 0.05}s both;">
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-2 mb-1">
+                            <a href="https://${site.url}" target="_blank" class="font-mono text-sm font-medium" style="color:var(--accent);text-decoration:none;transition:opacity 0.2s;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'">${site.url}</a>
+                            ${badge}
+                        </div>
+                        <div class="flex items-center gap-3 text-xs" style="color:var(--muted);">
+                            <span><i class="fas fa-clock mr-1"></i>${timeStr}</span>
+                            <span><i class="fas fa-file-code mr-1"></i>${files}</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1 ml-4 shrink-0">
+                        ${site.localOnly ? `<button class="btn-ghost" onclick="previewLocalSite(${i})" title="Preview"><i class="fas fa-eye text-sm"></i></button>` : ''}
+                        <button class="btn-ghost" onclick="copySiteUrl(${i})" title="Copy URL"><i class="fas fa-copy text-sm"></i></button>
+                        <button class="btn-ghost danger" onclick="deleteSite(${i})" title="Delete"><i class="fas fa-trash-can text-sm"></i></button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function copySiteUrl(index) {
+        const site = state.sites[index];
+        navigator.clipboard.writeText(`https://${site.url}`).then(() => {
+            showToast('URL copied', 'success');
+        });
+    }
+
+    function previewLocalSite(index) {
+        const site = state.sites[index];
+        if (!site.html) return;
+
+        const fullHtml = buildFullHtmlFromSite(site);
+        const iframe = document.getElementById('preview-iframe');
+        const blob = new Blob([fullHtml], { type: 'text/html' });
+        iframe.src = URL.createObjectURL(blob);
+        document.getElementById('preview-modal').classList.add('visible');
+    }
+
+    function buildFullHtmlFromSite(site) {
+        let html = site.html || '';
+        const css = site.css || '';
+        const js = site.js || '';
+
+        if (css.trim()) {
+            const tag = `<style>${css}</style>`;
+            html = html.includes('</head>') ? html.replace('</head>', tag + '</head>') : tag + html;
+        }
+        if (js.trim()) {
+            const tag = `<script>${js}<\/script>`;
+            html = html.includes('</body>') ? html.replace('</body>', tag + '</body>') : html + tag;
+        }
+        return html;
+    }
+
+    function deleteSite(index) {
+        state.sites.splice(index, 1);
+        localStorage.setItem('horizen_sites', JSON.stringify(state.sites));
+        renderSitesList();
+        showToast('Site removed', 'info');
+    }
+
+    function clearAllSites() {
+        state.sites = [];
+        localStorage.removeItem('horizen_sites');
+        renderSitesList();
+        showToast('All sites cleared', 'info');
+    }
+
+    /* ============================================
+       Toast Notifications
+    ============================================ */
+    function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+
+        const icons = { success: 'fa-check-circle', error: 'fa-exclamation-circle', info: 'fa-info-circle' };
+        toast.innerHTML = `<i class="fas ${icons[type]}"></i><span>${message}</span>`;
+
+        container.appendChild(toast);
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => toast.classList.add('show'));
+        });
+
+        setTimeout(() => {
+            toast.classList.remove('show');
+            setTimeout(() => toast.remove(), 400);
+        }, 3500);
+    }
+
+    /* ============================================
+       Copy Worker Code
+    ============================================ */
+    function copyWorkerCode() {
+        const codeBlock = document.getElementById('worker-code');
+        const pre = codeBlock.querySelector('pre');
+        const text = pre.textContent;
+        navigator.clipboard.writeText(text).then(() => {
+            const btn = codeBlock.querySelector('.copy-btn');
+            btn.innerHTML = '<i class="fas fa-check mr-1"></i>Copied';
+            setTimeout(() => {
+                btn.innerHTML = '<i class="fas fa-copy mr-1"></i>Copy';
+            }, 2000);
+            showToast('Worker code copied', 'success');
+        });
+    }
+
+    /* ============================================
+       Tab Key Support in Editor
+    ============================================ */
+    document.getElementById('code-editor').addEventListener('keydown', function(e) {
+        if (e.key === 'Tab') {
+            e.preventDefault();
+            const start = this.selectionStart;
+            const end = this.selectionEnd;
+            this.value = this.value.substring(0, start) + '  ' + this.value.substring(end);
+            this.selectionStart = this.selectionEnd = start + 2;
+            onEditorInput();
+        }
+    });
+
+    /* ============================================
+       Keyboard Shortcuts
+    ============================================ */
+    document.addEventListener('keydown', function(e) {
+        // Ctrl/Cmd + Enter to deploy
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+            e.preventDefault();
+            deploy();
+        }
+        // Ctrl/Cmd + P to preview
+        if ((e.ctrlKey || e.metaKey) && e.key === 'p') {
+            e.preventDefault();
+            previewSite();
+        }
+        // Escape to close modals
+        if (e.key === 'Escape') {
+            closePreview();
+            closeDeployModal();
+        }
+        // Ctrl/Cmd + 1/2/3 to switch tabs
+        if ((e.ctrlKey || e.metaKey) && e.key === '1') { e.preventDefault(); switchTab('html'); }
+        if ((e.ctrlKey || e.metaKey) && e.key === '2') { e.preventDefault(); switchTab('css'); }
+        if ((e.ctrlKey || e.metaKey) && e.key === '3') { e.preventDefault(); switchTab('js'); }
+    });
+
+    /* ============================================
+       Close modals on overlay click
+    ============================================ */
+    document.getElementById('preview-modal').addEventListener('click', function(e) {
+        if (e.target === this) closePreview();
+    });
+    document.getElementById('deploy-modal').addEventListener('click', function(e) {
+        if (e.target === this) closeDeployModal();
+    });
+
+    /* ============================================
+       Initialize
+    ============================================ */
+    showView('deploy');
+    updateSubdomainPreview();
+    updateCharCount();
+    </script>
+</body>
+</html>
