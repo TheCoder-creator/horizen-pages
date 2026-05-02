@@ -1,4 +1,52 @@
-<!DOCTYPE html>
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const host = url.hostname;
+    const path = url.pathname;
+    const corsHeaders = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, PUT, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+    };
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });
+
+    // API
+    if (host === 'kv.horizensearch.com') {
+      if (request.method === 'PUT' && path === '/site') {
+        try {
+          const data = await request.json();
+          const { name, html, css, js } = data;
+          if (!name || !html) return new Response(JSON.stringify({ error: 'Missing fields' }), { status: 400, headers: { 'Content-Type': 'application/json', ...corsHeaders } });
+          await env.HORIZEN_PAGES.put(`site:${name}`, JSON.stringify({ html, css: css || '', js: js || '' }));
+          return new Response(JSON.stringify({ success: true, name }), { status: 200, headers: { 'Content-Type': 'application/json', ...corsHeaders } });
+        } catch (e) { return new Response(JSON.stringify({ error: 'Invalid JSON' }), { status: 400, headers: { 'Content-Type': 'application/json', ...corsHeaders } }); }
+      }
+      return new Response(JSON.stringify({ status: 'ok' }), { status: 200, headers: { 'Content-Type': 'application/json', ...corsHeaders } });
+    }
+
+    // UI
+    if (host === 'pages.horizensearch.com') {
+      return new Response(UI_HTML, { headers: { 'Content-Type': 'text/html;charset=UTF-8' } });
+    }
+
+    // User sites
+    const match = host.match(/^(.+)\.horizensearch\.com$/);
+    if (match) {
+      const name = match[1];
+      if (['pages', 'kv', 'www', 'api'].includes(name)) return new Response('Not found', { status: 404 });
+      const data = await env.HORIZEN_PAGES.get(`site:${name}`);
+      if (!data) return new Response('<h1>Site not found</h1><a href="https://pages.horizensearch.com">Deploy it</a>', { status: 404, headers: { 'Content-Type': 'text/html' } });
+      const site = JSON.parse(data);
+      let fullHtml = site.html;
+      if (site.css) { const t = `<style>${site.css}</style>`; fullHtml = fullHtml.includes('</head>') ? fullHtml.replace('</head>', t + '\n</head>') : t + fullHtml; }
+      if (site.js) { const t = `<script>${site.js}<\/script>`; fullHtml = fullHtml.includes('</body>') ? fullHtml.replace('</body>', t + '\n</body>') : fullHtml + t; }
+      return new Response(fullHtml, { headers: { 'Content-Type': 'text/html;charset=UTF-8', 'Cache-Control': 'public, max-age=300' } });
+    }
+    return new Response('Not found', { status: 404 });
+  }
+};
+
+const UI_HTML = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -310,4 +358,4 @@ updPv();
 updC();
 </script>
 </body>
-</html>
+</html>`;
